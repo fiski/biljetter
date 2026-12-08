@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { EventWithRelations } from '@/types'
 import dayjs from 'dayjs'
 
@@ -22,6 +22,9 @@ export function useEvents({ monthMs, genre, venue }: UseEventsOptions) {
       if (!res.ok) throw new Error('Failed to fetch events')
       return res.json() as Promise<EventWithRelations[]>
     },
+    // Keep showing the previous month/filter result while the next one loads,
+    // instead of flashing an empty calendar.
+    placeholderData: keepPreviousData,
   })
 }
 

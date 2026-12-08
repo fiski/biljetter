@@ -46,7 +46,13 @@ export function CalendarWrapper() {
 
   const currentMonth = new Date(currentMonthMs)
 
-  const { data: events = [] } = useEvents({
+  const {
+    data: events = [],
+    isPending,
+    isError,
+    isPlaceholderData,
+    refetch,
+  } = useEvents({
     monthMs: currentMonthMs,
     genre: selectedGenre,
     venue: selectedVenue,
@@ -96,12 +102,34 @@ export function CalendarWrapper() {
         <ViewToggle viewMode={viewMode} onViewChange={setViewMode} />
       </div>
 
-      {viewMode === 'list' ? (
-        <ListView events={listEvents} onSelectEvent={setSelectedEvent} />
-      ) : viewMode === 'grid' ? (
-        <MasonryView events={events} onSelectEvent={setSelectedEvent} />
+      {isError ? (
+        <StatusMessage>
+          <p>Kunde inte hämta konserter.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="text-accent hover:underline cursor-pointer"
+          >
+            Försök igen
+          </button>
+        </StatusMessage>
+      ) : isPending ? (
+        <StatusMessage>
+          <p>Laddar konserter…</p>
+        </StatusMessage>
       ) : (
-        <CalendarGrid events={events} currentMonth={currentMonth} onSelectEvent={setSelectedEvent} />
+        <div
+          className={`transition-opacity duration-200 ${isPlaceholderData ? 'opacity-50' : 'opacity-100'}`}
+          aria-busy={isPlaceholderData}
+        >
+          {viewMode === 'list' ? (
+            <ListView events={listEvents} onSelectEvent={setSelectedEvent} />
+          ) : viewMode === 'grid' ? (
+            <MasonryView events={events} onSelectEvent={setSelectedEvent} />
+          ) : (
+            <CalendarGrid events={events} currentMonth={currentMonth} onSelectEvent={setSelectedEvent} />
+          )}
+        </div>
       )}
 
       {/* Bottom sheet drawer — slides up over the calendar */}
@@ -149,5 +177,17 @@ export function CalendarWrapper() {
         </div>
       )}
     </>
+  )
+}
+
+function StatusMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-center justify-center gap-3 h-[400px] text-muted text-[16px]"
+      style={{ fontFamily: 'var(--font-ibm-plex-mono)' }}
+    >
+      {children}
+    </div>
   )
 }
