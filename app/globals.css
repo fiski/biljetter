@@ -81,3 +81,16 @@ body {
 .search-scroll::-webkit-scrollbar-thumb {
   background: #0f0f0f;
 }
+
+/* Empty calendar days: thin diagonal hatching over the whole cell quiets it so days
+   with concerts carry the attention. Tweak the color alpha, line width (1px) or gap (9px). */
+.empty-day-hatch {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--foreground-secondary) 7%, transparent) 0 1px,
+    transparent 1px 9px
+  );
+  pointer-events: none;
+}

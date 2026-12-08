@@ -138,6 +138,8 @@ export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGr
                 <div
                   key={dateKey}
                   className={`min-h-[180px] p-4 ${
+                    dayEvents.length === 0 && day.isCurrentMonth && !isToday ? 'relative' : ''
+                  } ${
                     !day.isCurrentMonth || isPast ? 'opacity-40' : ''
                   } ${
                     isToday ? 'bg-accent/[0.07] border-2 border-accent' : ''
@@ -146,15 +148,20 @@ export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGr
                      rule band itself, plus 2px because a CSS border paints inside the box. */
                   style={isToday ? { marginTop: '-4px', marginBottom: '-4px' } : undefined}
                 >
+                  {dayEvents.length === 0 && day.isCurrentMonth && !isToday && (
+                    <div className="empty-day-hatch" aria-hidden />
+                  )}
+
                   {/* Day number */}
                   <div
-                    className={`text-[34px] font-normal leading-tight ${
+                    className={`relative text-[34px] font-normal leading-tight ${
                       isToday || isSaturday ? 'text-accent' : 'text-foreground-secondary'
                     }`}
                     style={{ fontFamily: 'var(--font-paper-mono)' }}
                   >
                     {String(day.date.getDate()).padStart(2, '0')}
                   </div>
+
 
                   {/* Events */}
                   {dayEvents.length > 0 && (
