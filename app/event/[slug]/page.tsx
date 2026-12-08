@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getEventBySlug } from '@/lib/data/repository'
@@ -8,9 +10,37 @@ interface EventPageProps {
   params: Promise<{ slug: string }>
 }
 
+// Metadata and the page both need the event; cache() makes that one lookup.
+const loadEvent = cache(getEventBySlug)
+
+export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
+  const event = await loadEvent((await params).slug)
+  if (!event) return {}
+
+  const date = new Date(event.startTime).toLocaleDateString('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: TIME_ZONE,
+  })
+  const summary = `${date} på ${event.venue.name}, ${event.venue.city}`
+  const description = event.description
+    ? `${summary}. ${event.description.replace(/\s+/g, ' ').slice(0, 160).trim()}…`
+    : summary
+
+  return {
+    title: `${event.title} – ${summary} | biljetter`,
+    description,
+    openGraph: {
+      title: event.title,
+      description: summary,
+      images: event.imageUrl ? [event.imageUrl] : undefined,
+    },
+  }
+}
+
 export default async function EventPage({ params }: EventPageProps) {
   const { slug } = await params
-  const event = await getEventBySlug(slug)
+  const event = await loadEvent(slug)
 
   if (!event) {
     notFound()
@@ -48,7 +78,7 @@ export default async function EventPage({ params }: EventPageProps) {
         <SpotifyEmbed artist={event.artists[0]} />
       </div>
 
-      {event.spotifyListeners && (
+      {event.spotifyListeners != null && (
         <p className="text-sm text-muted mb-6">
           {event.spotifyListeners.toLocaleString('sv-SE')} lyssnare per månad
         </p>
@@ -94,7 +124,7 @@ export default async function EventPage({ params }: EventPageProps) {
           {event.artists.map((artist) => (
             <li key={artist.id} className="text-muted">
               {artist.name}
-              {artist.spotifyListeners && (
+              {artist.spotifyListeners != null && (
                 <span className="text-xs ml-2">
                   ({artist.spotifyListeners.toLocaleString('sv-SE')} Spotify-lyssnare)
                 </span>
