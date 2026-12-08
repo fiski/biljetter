@@ -43,15 +43,27 @@ body {
   outline-offset: 2px;
 }
 
+/* Static-noise grain. Tile shown at half its pixel size for a finer grain;
+   tweak --grain-opacity / --grain-size to adjust intensity. */
 .grain-overlay {
+  --grain-opacity: 0.12;
+  --grain-size: 200px;
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.2;
+  background-image: url('/images/grain/noise.gif');
+  background-size: var(--grain-size) var(--grain-size);
+  background-repeat: repeat;
+  opacity: var(--grain-opacity);
   mix-blend-mode: overlay;
   pointer-events: none;
+}
+.grain-overlay[data-paused] {
+  background-image: url('/images/grain/noise-still.png');
+}
+@media (prefers-reduced-motion: reduce) {
+  .grain-overlay {
+    background-image: url('/images/grain/noise-still.png');
+  }
 }
 
 /* Thin scrollbar for the search results list (matches Figma) */
