@@ -56,9 +56,7 @@ export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps
   const listeners = artist?.spotifyListeners ?? event.spotifyListeners
   const ticketHref = event.ticketUrl ?? '#'
   const spotifyHref = spotifyLink(event)
-  const description =
-    event.description ??
-    'Nästan tjugo år efter att han började sin musikaliska resa har konstnären vuxit till en av de mest hyllade artisterna i sin generation. Med rötter i en rik musiktradition och influenser från blues, rock och afrikansk psykedelisk musik har han skapat ett unikt och omedelbart igenkännbart sound som lyft honom till internationell berömmelse.\n\nHan växte upp i en stad som länge har varit ett kulturellt centrum för sin folkgrupp. Som ung man lärde han sig spela av äldre musiker och absorberade den rika musikaliska tradition som omgav honom. Det var inte förrän han kom i kontakt med västerländsk rockmusik — framför allt Jimi Hendrix och Mark Knopfler — som hans stil verkligen börja blomstra till något alldeles eget.\n\nHans senaste skiva, inspelad tillsammans med en av branschens mest namnkunniga producenter, är ett mästerverk av fusion och känsla. Albumet rör sig sömlöst mellan traditionella melodier och moderna rockriffs, med en intensitet och närvaro som gör det omöjligt att sitta still. Varje spår är ett vittnesbörd om artistens förmåga att brygga kulturer och musikstilar utan att förlora sin distinkta röst.\n\nPå scen är han en kraftfull berättare. Hans spel är tekniskt imponerande men aldrig kallt — det pulserar med liv och emotion. Varje konsert är en resa, från de långsamma drömmande öppningarna till de explosiva finalerna där publiken ofelbart dras med i dansen. Det är musik som talar till kropp och själ på en gång, och som sätter spår långt efter att sista tonen klingat ut.\n\nPå Pustervik bjuder han denna kväll på ett set som sträcker sig över hela karriären — från tidiga folkliga låtar till de senaste elektrifierade styckena. Ta chansen att uppleva en artist som, trots sin internationella framgång, fortfarande bär med sig grunderna i den tradition som format honom. Konserten är en sällsynt möjlighet att se ett av världsmusikens mest fascinerande fenomen på nära håll.\n\nDörrarna öppnar 19:00 och förband spelar från 19:30. Kvällen avslutas runt midnatt. Inga åldersgränser, alla välkomna. Biljetter säljs i dörren om ej slutsålt i förväg — vi rekommenderar bokning online för att garantera din plats på detta unika framträdande.'
+  const description = event.description ?? ''
 
   // Zoom the content column past 1440px so big monitors get the Figma proportions.
   const scale = useDesktopScale()
@@ -224,23 +222,25 @@ export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps
           )}
 
           {/* Description with drop cap */}
-          <div
-            className="text-[#363447] text-[18px] leading-[1.5] mb-10 space-y-6"
-            style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 600 }}
-          >
-            <p>
-              <span
-                className="float-left font-bold leading-[0.8] mr-1 mt-1"
-                style={{ fontFamily: 'var(--font-cormorant)', fontSize: '89px', color: '#363447' }}
-              >
-                {firstChar}
-              </span>
-              {firstRest}
-            </p>
-            {paragraphs.slice(1).map((p, i) => (
-              <p key={i} className="clear-both">{p}</p>
-            ))}
-          </div>
+          {paragraphs.length > 0 && (
+            <div
+              className="text-[#363447] text-[18px] leading-[1.5] mb-10 space-y-6"
+              style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 600 }}
+            >
+              <p>
+                <span
+                  className="float-left font-bold leading-[0.8] mr-1 mt-1"
+                  style={{ fontFamily: 'var(--font-cormorant)', fontSize: '89px', color: '#363447' }}
+                >
+                  {firstChar}
+                </span>
+                {firstRest}
+              </p>
+              {paragraphs.slice(1).map((p, i) => (
+                <p key={i} className="clear-both">{p}</p>
+              ))}
+            </div>
+          )}
 
           {/* Outlined Biljetter */}
           <div ref={bottomCtaRef} className="clear-both mb-12">
