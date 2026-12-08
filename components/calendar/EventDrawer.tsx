@@ -8,6 +8,9 @@ import { SpotifyEmbed } from '@/components/ui/SpotifyEmbed'
 import { eventImage } from '@/lib/utils/eventImage'
 import { SWEDISH_MONTHS } from '@/lib/utils/formatDate'
 
+// Spotify embed is hidden until the design for it settles; flip to bring it back.
+const SHOW_SPOTIFY_EMBED = false
+
 function SpotifyIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -216,10 +219,12 @@ export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps
             </a>
           </div>
 
-          {/* Spotify embed */}
-          <div className="mb-6">
-            <SpotifyEmbed artist={artist} height={152} />
-          </div>
+          {/* Spotify embed — hidden for now */}
+          {SHOW_SPOTIFY_EMBED && (
+            <div className="mb-6">
+              <SpotifyEmbed artist={artist} height={152} />
+            </div>
+          )}
 
           {/* Description with drop cap */}
           <div
@@ -259,11 +264,12 @@ export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps
 
           {/* Map */}
           <div className="relative w-full h-[443px] overflow-hidden">
-            <iframe
-              src="https://www.openstreetmap.org/export/embed.html?bbox=11.938%2C57.696%2C11.969%2C57.706&layer=mapnik&marker=57.7002%2C11.9535"
-              className="w-full h-full border-0"
-              title="Karta"
-              style={{ pointerEvents: 'none' }}
+            {/* Placeholder map image from Figma until a real map embed is wired up */}
+            <img
+              src="/images/map-placeholder.png"
+              alt={`Karta över ${event.venue.name}`}
+              className="w-full h-full object-cover"
+              loading="lazy"
             />
             <GrainOverlay />
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#f9f7f1]/80 to-transparent">
