@@ -39,7 +39,7 @@ export function CalendarWrapper() {
 
   const handleClose = useCallback(() => setIsDrawerOpen(false), [])
 
-  const { currentMonthMs, selectedGenre, selectedVenue, navigateMonth, resetToToday, setGenre, setVenue } =
+  const { currentMonthMs, selectedGenres, selectedVenues, navigateMonth, resetToToday, setGenres, setVenues } =
     useFilterStore()
   // Event detail layout, switched with the toggle next to the view buttons:
   // 'panel' — Figma "info": side panel + day list on desktop, bottom sheet on mobile.
@@ -66,8 +66,8 @@ export function CalendarWrapper() {
     refetch,
   } = useEvents({
     monthMs: currentMonthMs,
-    genre: selectedGenre,
-    venue: selectedVenue,
+    genres: selectedGenres,
+    venues: selectedVenues,
   })
 
   const { data: allEvents = [] } = useAllEvents()
@@ -111,10 +111,10 @@ export function CalendarWrapper() {
         <FilterBar
           genres={genres}
           venues={venues}
-          selectedGenre={selectedGenre}
-          selectedVenue={selectedVenue}
-          onGenreChange={setGenre}
-          onVenueChange={setVenue}
+          selectedGenres={selectedGenres}
+          selectedVenues={selectedVenues}
+          onGenresChange={setGenres}
+          onVenuesChange={setVenues}
         />
         <ViewToggle viewMode={viewMode} onViewChange={setViewMode} />
       </div>

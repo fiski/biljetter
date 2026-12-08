@@ -8,16 +8,16 @@ export type DetailLayout = 'panel' | 'sheet'
 
 interface FilterStore {
   currentMonthMs: number
-  selectedGenre: string
-  selectedVenue: string
+  selectedGenres: string[]
+  selectedVenues: string[]
   searchQuery: string
   grainPaused: boolean
   /** Event detail layout: Figma side panel ('panel') or the original bottom sheet ('sheet'). */
   detailLayout: DetailLayout
 
   navigateMonth: (direction: 'prev' | 'next') => void
-  setGenre: (slug: string) => void
-  setVenue: (slug: string) => void
+  setGenres: (slugs: string[]) => void
+  setVenues: (slugs: string[]) => void
   setSearchQuery: (query: string) => void
   resetToToday: () => void
   resetFilters: () => void
@@ -29,8 +29,8 @@ export const useFilterStore = create<FilterStore>()(
   persist(
     (set) => ({
       currentMonthMs: startOfCurrentMonth(),
-      selectedGenre: '',
-      selectedVenue: '',
+      selectedGenres: [],
+      selectedVenues: [],
       searchQuery: '',
       grainPaused: false,
       detailLayout: 'panel',
@@ -46,10 +46,10 @@ export const useFilterStore = create<FilterStore>()(
         }),
 
       resetToToday: () => set({ currentMonthMs: startOfCurrentMonth() }),
-      setGenre: (slug) => set({ selectedGenre: slug }),
-      setVenue: (slug) => set({ selectedVenue: slug }),
+      setGenres: (slugs) => set({ selectedGenres: slugs }),
+      setVenues: (slugs) => set({ selectedVenues: slugs }),
       setSearchQuery: (query) => set({ searchQuery: query }),
-      resetFilters: () => set({ selectedGenre: '', selectedVenue: '' }),
+      resetFilters: () => set({ selectedGenres: [], selectedVenues: [] }),
       toggleGrain: () => set((state) => ({ grainPaused: !state.grainPaused })),
       setDetailLayout: (layout) => set({ detailLayout: layout }),
     }),
@@ -59,17 +59,24 @@ export const useFilterStore = create<FilterStore>()(
       // one (a calendar reopened weeks later shouldn't land on an old month), and
       // searchQuery is transient.
       partialize: (state) => ({
-        selectedGenre: state.selectedGenre,
-        selectedVenue: state.selectedVenue,
+        selectedGenres: state.selectedGenres,
+        selectedVenues: state.selectedVenues,
         grainPaused: state.grainPaused,
         detailLayout: state.detailLayout,
       }),
       // v0 also persisted currentMonthMs; drop it from existing browsers' storage.
-      version: 1,
-      migrate: (persisted) => {
-        const { selectedGenre = '', selectedVenue = '', grainPaused = false, detailLayout = 'panel' } =
-          (persisted ?? {}) as Partial<FilterStore>
-        return { selectedGenre, selectedVenue, grainPaused, detailLayout }
+      // v1 stored a single genre/venue slug ('' = all); v2 stores lists of slugs.
+      version: 2,
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Record<string, unknown>
+        const toList = (v: unknown) =>
+          Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' && v ? [v] : []
+        return {
+          selectedGenres: toList(version < 2 ? p.selectedGenre : p.selectedGenres),
+          selectedVenues: toList(version < 2 ? p.selectedVenue : p.selectedVenues),
+          grainPaused: typeof p.grainPaused === 'boolean' ? p.grainPaused : false,
+          detailLayout: (p.detailLayout === 'sheet' ? 'sheet' : 'panel') as DetailLayout,
+        }
       },
     }
   )

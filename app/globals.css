@@ -9,6 +9,7 @@
   --muted: #9E9E9E;
   --border: #D4D4D4;
   --card-bg: #FFFFFF;
+  --selected: #48680D;   /* Green — selected filter chips */
 }
 
 @theme inline {
@@ -20,6 +21,7 @@
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-card-bg: var(--card-bg);
+  --color-selected: var(--selected);
   --font-cinzel: var(--font-cinzel);
   --font-serif: var(--font-cormorant);
   --font-sans: var(--font-inter);

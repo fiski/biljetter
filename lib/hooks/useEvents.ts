@@ -4,19 +4,19 @@ import dayjs from 'dayjs'
 
 interface UseEventsOptions {
   monthMs: number
-  genre: string
-  venue: string
+  genres: string[]
+  venues: string[]
 }
 
-export function useEvents({ monthMs, genre, venue }: UseEventsOptions) {
+export function useEvents({ monthMs, genres, venues }: UseEventsOptions) {
   const month = dayjs(monthMs).format('YYYY-MM')
 
   return useQuery({
-    queryKey: ['events', month, genre, venue],
+    queryKey: ['events', month, genres, venues],
     queryFn: async () => {
       const params = new URLSearchParams({ month })
-      if (genre) params.set('genres', genre)
-      if (venue) params.set('venues', venue)
+      if (genres.length) params.set('genres', genres.join(','))
+      if (venues.length) params.set('venues', venues.join(','))
 
       const res = await fetch(`/api/events?${params}`)
       if (!res.ok) throw new Error('Failed to fetch events')
