@@ -22,13 +22,13 @@ A Swedish concert/event calendar application with a clean, editorial design. Use
 ### Frontend
 - **Framework**: Next.js 15 (App Router)
 - **Language**: TypeScript
-- **Calendar**: Custom-built `CalendarGrid.tsx` (react-big-calendar is installed but not used)
+- **Calendar**: Custom-built `CalendarGrid.tsx`
 - **Date Library**: Day.js ^1.11.0
 - **Styling**: Tailwind CSS v4 — no `tailwind.config.ts`; custom tokens via CSS variables in `globals.css`
 - **Fonts**: Cinzel, Cormorant, IBM Plex Mono, Inter, Montserrat, Spectral, Crimson Text (all via Google Fonts in `layout.tsx`)
 - **State Management**:
-  - Zustand v5 — installed, not yet wired (store stub at `lib/stores/`)
-  - TanStack Query v5 — installed, not yet wired (hook stub at `lib/hooks/`)
+  - Zustand v5 — `lib/stores/filterStore.ts` (month, genre, venue, search, grain toggle; genre/venue/grain persisted to localStorage)
+  - TanStack Query v5 — hooks in `lib/hooks/` (`useEvents`, `useAllEvents`, `useGenres`, `useVenues`)
 - **Icons**: lucide-react
 
 ### Backend
@@ -64,9 +64,10 @@ biljetter/
 │   │   ├── MasonryView.tsx          # 3-column masonry/grid view
 │   │   └── MonthHeader.tsx          # Month/year title + prev/next arrows
 │   ├── filters/
-│   │   └── FilterBar.tsx            # Genre + Venue dropdowns (UI only — no logic yet)
+│   │   └── FilterBar.tsx            # Genre + Venue dropdowns (wired to filterStore)
 │   ├── layout/
 │   │   └── ViewToggle.tsx           # Calendar/List/Grid toggle
+│   ├── CalendarApp.tsx              # Client-only (ssr: false) wrapper around CalendarWrapper
 │   └── CalendarWrapper.tsx          # Top-level state container for views + events
 ├── lib/
 │   ├── data/
@@ -76,16 +77,15 @@ biljetter/
 │   ├── stores/                      # filterStore.ts (Zustand)
 │   ├── prisma.ts                    # PrismaClient singleton (dev hot-reload guard)
 │   └── utils/
-│       └── cn.ts                    # classnames helper
+│       ├── cn.ts                    # classnames helper
+│       └── stockholm.ts             # Europe/Stockholm time zone + month ranges
 ├── prisma/
 │   ├── schema.prisma                # The scraper<->frontend data contract
 │   └── seed.ts                      # Seeds DB from mockEvents (idempotent)
 ├── public/
 │   └── images/artists/              # Artist image PNGs
 ├── types/
-│   └── index.ts                     # TypeScript interfaces (Event, Venue, Artist, Genre, etc.)
-├── figma-components.js              # Unused script (can be deleted)
-└── figma-design-system.js           # Unused script (can be deleted)
+    └── index.ts                     # TypeScript interfaces (Event, Venue, Artist, Genre, etc.)
 ```
 
 ---
@@ -96,7 +96,7 @@ biljetter/
 |-------|-------------|--------|
 | 1 | Setup & mock data | ✅ Complete |
 | 2 | Calendar views (grid, list, masonry) | ✅ Complete |
-| 3 | Filtering (genre, venue, month nav) | ⚠️ UI exists — logic not wired |
+| 3 | Filtering (genre, venue, month nav) | ✅ Complete |
 | 4 | List & detail views | ✅ Complete |
 | 4b | Frontend UI overhaul (Figma alignment) | ⚠️ In progress |
 | 5 | Database integration (Prisma + PostgreSQL) | ⚠️ Schema + data-access layer done; DB not yet provisioned (mock fallback active) |
@@ -371,20 +371,20 @@ The UI is functionally complete but needs visual polish to match the Figma desig
 - [ ] "Biljetter" CTA: large coral button, sticky on mobile
 
 ### 4. Month Header (`MonthHeader.tsx`)
-- [ ] Prev/next arrows must call `onNavigate` prop correctly — currently non-functional
+- [x] Prev/next arrows call `onNavigate` (also ← / → keys)
 - [ ] Month name in large serif, year lighter/smaller to the right
 - [ ] Active view indicator aligned with ViewToggle
 
 ### 5. Filter Bar (`FilterBar.tsx`)
-- [ ] Wire genre dropdown → Zustand store → filter events
-- [ ] Wire venue dropdown → Zustand store → filter events
+- [x] Wire genre dropdown → Zustand store → filter events
+- [x] Wire venue dropdown → Zustand store → filter events
 - [ ] "Återställ" (reset) button clears both filters
 - [ ] Dropdown style: minimal, no heavy border, matches overall aesthetic
 
 ### 6. Interactions & State
-- [ ] Month navigation state lives in `CalendarWrapper`, passed down via props
-- [ ] Filter state: create `lib/stores/filterStore.ts` (Zustand) — see planned example below
-- [ ] Event data fetching: create `lib/hooks/useEvents.ts` (TanStack Query) — see planned example below
+- [x] Month navigation state lives in `filterStore`, read by `CalendarWrapper` and passed down via props
+- [x] Filter state: `lib/stores/filterStore.ts` (Zustand)
+- [x] Event data fetching: `lib/hooks/useEvents.ts` (TanStack Query, keeps previous month visible while loading)
 - [ ] View transitions: smooth CSS transition when switching Calendar/List/Grid
 - [ ] Drawer open/close: slide-in from right on desktop, bottom sheet on mobile
 
@@ -452,81 +452,6 @@ Real event data comes from a **separate scraper project**, not this repo.
 
 ---
 
-## Planned Code (Not Yet Implemented)
-
-These patterns are the intended architecture. Create these files when wiring up Phase 3.
-
-### Filter Store (`lib/stores/filterStore.ts`)
-
-```typescript
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-
-interface FilterStore {
-  selectedGenres: string[]
-  selectedVenues: string[]
-  viewMode: 'month' | 'list' | 'grid'
-  currentMonth: Date
-
-  setGenres: (genres: string[]) => void
-  setVenues: (venues: string[]) => void
-  setViewMode: (mode: 'month' | 'list' | 'grid') => void
-  setCurrentMonth: (date: Date) => void
-  resetFilters: () => void
-}
-
-export const useFilterStore = create<FilterStore>()(
-  persist(
-    (set) => ({
-      selectedGenres: [],
-      selectedVenues: [],
-      viewMode: 'month',
-      currentMonth: new Date(),
-
-      setGenres: (genres) => set({ selectedGenres: genres }),
-      setVenues: (venues) => set({ selectedVenues: venues }),
-      setViewMode: (mode) => set({ viewMode: mode }),
-      setCurrentMonth: (date) => set({ currentMonth: date }),
-      resetFilters: () => set({ selectedGenres: [], selectedVenues: [] }),
-    }),
-    { name: 'concert-calendar-filters' }
-  )
-)
-```
-
-### Event Fetching Hook (`lib/hooks/useEvents.ts`)
-
-```typescript
-import { useQuery } from '@tanstack/react-query'
-import { EventWithRelations } from '@/types'
-import dayjs from 'dayjs'
-
-interface UseEventsOptions {
-  month: Date
-  genres?: string[]
-  venues?: string[]
-}
-
-export function useEvents({ month, genres = [], venues = [] }: UseEventsOptions) {
-  return useQuery({
-    queryKey: ['events', dayjs(month).format('YYYY-MM'), genres, venues],
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        month: dayjs(month).format('YYYY-MM'),
-        ...(genres.length && { genres: genres.join(',') }),
-        ...(venues.length && { venues: venues.join(',') }),
-      })
-      const res = await fetch(`/api/events?${params}`)
-      if (!res.ok) throw new Error('Failed to fetch events')
-      return res.json() as Promise<EventWithRelations[]>
-    },
-    staleTime: 5 * 60 * 1000,
-  })
-}
-```
-
----
-
 ## Styling — Tailwind v4 Approach
 
 This project uses **Tailwind CSS v4**. There is no `tailwind.config.ts`. All custom tokens are defined as CSS custom properties in `globals.css` and referenced in components.
@@ -570,6 +495,14 @@ Public functions: `getEvents({ month?, genres?, venues? })`, `getEventBySlug(slu
 
 This means: when the scraper populates the shared DB, set `DATABASE_URL` and the app serves
 real data with **no frontend changes**.
+
+### Time zones
+
+Event times are stored as UTC instants. Anything server-side that turns them into a month or a
+wall-clock time must use **Europe/Stockholm** (`lib/utils/stockholm.ts`), never the server's own
+zone — production hosts run in UTC, which would label a 19:00 show 17:00/18:00 and file a show at
+00:30 on the 1st under the previous month. The calendar UI renders client-only (`CalendarApp`,
+`ssr: false`) and uses the viewer's browser time.
 
 ## API Routes
 
