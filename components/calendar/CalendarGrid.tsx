@@ -170,25 +170,23 @@ export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGr
                         const start = new Date(event.startTime)
                         const end = new Date(event.endTime)
                         return (
-                          <div
+                          <button
                             key={event.id}
-                            className={
-                              onSelectEvent
-                                ? '-mx-2 -my-1.5 px-2 py-1.5 cursor-pointer transition-colors hover:bg-foreground-secondary/[0.06]'
-                                : ''
-                            }
+                            type="button"
+                            disabled={!onSelectEvent}
+                            className="block w-[calc(100%+1rem)] text-left -mx-2 -my-1.5 px-2 py-1.5 enabled:cursor-pointer transition-colors enabled:hover:bg-foreground-secondary/[0.06]"
                             onClick={() => onSelectEvent?.(event)}
                           >
-                            <div className="text-[14px] font-semibold text-foreground leading-tight">
+                            <span className="block text-[14px] font-semibold text-foreground leading-tight">
                               {event.title}
-                            </div>
-                            <div className="text-[12px] font-medium text-foreground-secondary leading-tight mt-1">
+                            </span>
+                            <span className="block text-[12px] font-medium text-foreground-secondary leading-tight mt-1">
                               {event.venue.name}
-                            </div>
-                            <div className="text-[12px] font-medium text-foreground-secondary leading-tight mt-1">
+                            </span>
+                            <span className="block text-[12px] font-medium text-foreground-secondary leading-tight mt-1">
                               {formatTime(start)} – {formatTime(end)}
-                            </div>
-                          </div>
+                            </span>
+                          </button>
                         )
                       })}
                     </div>
