@@ -59,6 +59,9 @@ export function CalendarWrapper() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (selectedEvent) return
+      // Arrow keys in a text field move the caret, not the month.
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
       if (e.key === 'ArrowLeft') navigateMonth('prev')
       if (e.key === 'ArrowRight') navigateMonth('next')
     }
