@@ -4,6 +4,7 @@ import { EventWithRelations } from '@/types'
 import { GrainOverlay } from '@/components/ui/GrainOverlay'
 import { SWEDISH_MONTHS } from '@/lib/utils/formatDate'
 import { eventImage } from '@/lib/utils/eventImage'
+import { spotifyLink } from '@/lib/utils/spotifyLink'
 
 const SWEDISH_WEEKDAYS = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag']
 
@@ -26,8 +27,7 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
   const end = new Date(event.endTime)
   const listeners = artist?.spotifyListeners ?? event.spotifyListeners
 
-  const spotifyHref = artist?.socialLinks?.spotify
-    ?? (artist?.spotifyId ? `https://open.spotify.com/artist/${artist.spotifyId}` : 'https://open.spotify.com')
+  const spotifyHref = spotifyLink(event)
 
   return (
     <div className="flex flex-col md:flex-row gap-6 items-start">
