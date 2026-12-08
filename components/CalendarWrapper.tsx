@@ -15,15 +15,16 @@ import { SearchControl } from './search/SearchControl'
 import { useFilterStore } from '@/lib/stores/filterStore'
 import { useEvents, useAllEvents } from '@/lib/hooks/useEvents'
 import { useGenres, useVenues } from '@/lib/hooks/useFilters'
+import { useDesktopScale } from '@/lib/hooks/useDesktopScale'
 
 export type ViewMode = 'list' | 'calendar' | 'grid'
 
 /**
  * Desktop event panel width — 62% of the screen as in the Figma "info" frame
- * (881 of 1440), allowed to grow on big monitors. The panel's content stays
- * a centred column (see EventDrawer), so extra width becomes side padding.
+ * (881 of 1440). Above 1440px the panel's content and the day list are zoomed
+ * by useDesktopScale, so the whole layout keeps the Figma proportions.
  */
-const PANEL_WIDTH = 'min(1200px, 62vw)'
+const PANEL_WIDTH = '62vw'
 
 export function CalendarWrapper() {
   const [viewMode, setViewMode] = useState<ViewMode>('calendar')
@@ -38,6 +39,7 @@ export function CalendarWrapper() {
   }, [selectedEvent])
 
   const handleClose = useCallback(() => setIsDrawerOpen(false), [])
+  const desktopScale = useDesktopScale()
 
   const {
     currentMonthMs,
@@ -227,11 +229,13 @@ export function CalendarWrapper() {
             className="hidden lg:block absolute inset-y-0 left-0 overflow-y-auto pl-[112px] pr-12 pt-[68px] pb-16"
             style={{ right: PANEL_WIDTH, background: '#f9f7f1' }}
           >
-            <DayListPanel
-              events={dayListEvents}
-              selectedEventId={selectedEvent.id}
-              onSelectEvent={setSelectedEvent}
-            />
+            <div style={{ zoom: desktopScale }}>
+              <DayListPanel
+                events={dayListEvents}
+                selectedEventId={selectedEvent.id}
+                onSelectEvent={setSelectedEvent}
+              />
+            </div>
           </div>
         </div>
       )}
