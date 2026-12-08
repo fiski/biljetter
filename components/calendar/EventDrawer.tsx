@@ -194,7 +194,7 @@ export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps
               href={spotifyHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-[#0f0f0f] hover:opacity-70 transition-opacity"
+              className="flex items-center gap-2 text-[#0f0f0f] -mx-3 -my-2 px-3 py-2 hover:bg-[#0f0f0f]/[0.06] transition-colors"
             >
               <SpotifyIcon />
               <span

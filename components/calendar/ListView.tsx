@@ -80,7 +80,7 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
                 href={spotifyHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex gap-2 items-center text-foreground hover:opacity-70 transition-opacity"
+                className="flex gap-2 items-center text-foreground -mx-3 -my-2 px-3 py-2 hover:bg-[#0f0f0f]/[0.06] transition-colors"
               >
                 <SpotifyIcon />
                 <p className="text-[14px]" style={{ fontFamily: 'var(--font-spectral)' }}>
