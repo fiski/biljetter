@@ -23,8 +23,10 @@ export function FilterBar({
   onGenresChange,
   onVenuesChange,
 }: FilterBarProps) {
+  const hasFilters = selectedGenres.length > 0 || selectedVenues.length > 0
+
   return (
-    <div className="flex items-end gap-8">
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
       <FilterDropdown
         label="Genre"
         allLabel="All musik"
@@ -43,6 +45,19 @@ export function FilterBar({
         selected={selectedVenues}
         onChange={onVenuesChange}
       />
+      {hasFilters && (
+        <button
+          type="button"
+          onClick={() => {
+            onGenresChange([])
+            onVenuesChange([])
+          }}
+          style={{ fontFamily: 'var(--font-crimson-text)', fontWeight: 600 }}
+          className="py-2 text-[16px] leading-6 text-accent hover:underline cursor-pointer"
+        >
+          Återställ
+        </button>
+      )}
     </div>
   )
 }

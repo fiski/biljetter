@@ -28,9 +28,11 @@ interface MonthHeaderProps {
 export function MonthHeader({ currentMonth, onNavigate, onResetToToday }: MonthHeaderProps) {
   const monthName = SWEDISH_MONTHS[currentMonth.getMonth()]
   const year = currentMonth.getFullYear()
+  const now = new Date()
+  const isCurrentMonth = year === now.getFullYear() && currentMonth.getMonth() === now.getMonth()
 
   return (
-    <div className="flex items-center justify-center gap-6 py-8">
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 py-8">
       <button
         type="button"
         className="p-3 -m-3 text-foreground hover:text-accent hover:bg-foreground/8 active:bg-foreground/15 rounded transition-colors cursor-pointer"
@@ -43,14 +45,15 @@ export function MonthHeader({ currentMonth, onNavigate, onResetToToday }: MonthH
       <h1
         style={{
           fontFamily: 'var(--font-cinzel)',
-          fontSize: '3.125rem',
+          fontSize: 'clamp(1.75rem, 6vw, 3.125rem)',
           color: '#2A2A2A',
           fontWeight: 400,
           letterSpacing: '0.04em',
         }}
-        className="uppercase"
+        className="uppercase text-center tabular-nums"
+        aria-live="polite"
       >
-        {monthName} {year}
+        {monthName} <span className="text-foreground-secondary/45">{year}</span>
       </h1>
 
       <button
@@ -65,7 +68,8 @@ export function MonthHeader({ currentMonth, onNavigate, onResetToToday }: MonthH
       <button
         type="button"
         onClick={onResetToToday}
-        className="ml-4 px-3 py-1 text-[11px] tracking-widest uppercase border border-foreground/30 text-foreground/60 hover:border-foreground hover:text-foreground active:bg-foreground/8 transition-colors cursor-pointer"
+        disabled={isCurrentMonth}
+        className="ml-4 px-3 py-1 text-[11px] tracking-widest uppercase border border-foreground/30 text-foreground/60 hover:border-foreground hover:text-foreground active:bg-foreground/8 transition-colors cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
         style={{ fontFamily: 'var(--font-ibm-plex-mono)' }}
       >
         Idag

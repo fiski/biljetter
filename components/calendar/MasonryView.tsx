@@ -23,10 +23,12 @@ function MasonryCard({
   const dateStr = `${date.getDate()} ${SWEDISH_MONTHS[date.getMonth()]}`
 
   return (
-    <div
-      className="relative overflow-hidden cursor-pointer group flex-shrink-0"
+    <button
+      type="button"
+      className="relative block w-full text-left overflow-hidden cursor-pointer group flex-shrink-0"
       style={{ height: `${height}px` }}
       onClick={() => onSelectEvent?.(event)}
+      aria-label={`${artist?.name ?? event.title}, ${dateStr}`}
     >
       {/* Background image */}
       {image ? (
@@ -65,7 +67,7 @@ function MasonryCard({
           {dateStr}
         </p>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -92,7 +94,7 @@ export function MasonryView({ events, onSelectEvent }: MasonryViewProps) {
   })
 
   return (
-    <div className="flex gap-4">
+    <div className="flex gap-2 sm:gap-4">
       {columns.map((colEvents, colIdx) => (
         <div key={colIdx} className="flex-1 flex flex-col gap-4">
           {colEvents.map((event, itemIdx) => {

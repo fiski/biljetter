@@ -30,11 +30,11 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
     ?? (artist?.spotifyId ? `https://open.spotify.com/artist/${artist.spotifyId}` : 'https://open.spotify.com')
 
   return (
-    <div className="flex gap-6 items-start">
+    <div className="flex flex-col md:flex-row gap-6 items-start">
       {/* Artist image — click to open detail */}
       <button
         type="button"
-        className={`relative shrink-0 w-[409px] h-[316px] overflow-hidden bg-foreground-secondary/10 ${onSelectEvent ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
+        className={`relative shrink-0 w-full aspect-[409/316] md:w-[409px] md:h-[316px] md:aspect-auto overflow-hidden bg-foreground-secondary/10 ${onSelectEvent ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
         onClick={() => onSelectEvent?.(event)}
         aria-label={`Visa detaljer för ${artist?.name ?? event.title}`}
       >
@@ -59,8 +59,8 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
       </button>
 
       {/* Event details */}
-      <div className="flex-1 min-w-0 flex items-end justify-between" style={{ minHeight: '316px' }}>
-        <div className="flex flex-col justify-between h-[316px]">
+      <div className="flex-1 min-w-0 w-full flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:min-h-[316px]">
+        <div className="flex flex-col gap-6 md:justify-between md:h-[316px]">
           {/* Top: name + stats */}
           <div className="flex flex-col gap-4">
             <p
@@ -72,7 +72,7 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
             <div className="flex gap-14 items-end">
               {listeners != null && (
                 <div style={{ fontFamily: 'var(--font-spectral)' }}>
-                  <p className="text-[20px] text-foreground">{listeners.toLocaleString('en-US')}</p>
+                  <p className="text-[20px] text-foreground">{listeners.toLocaleString('sv-SE')}</p>
                   <p className="text-[16px] text-foreground">Lyssnare per månad</p>
                 </div>
               )}
@@ -107,20 +107,22 @@ function EventCard({ event, onSelectEvent }: { event: EventWithRelations; onSele
           </div>
         </div>
 
-        {/* Biljetter button */}
-        <a
-          href={event.ticketUrl ?? '#'}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="border border-foreground px-[42px] py-[11px] self-end shrink-0 hover:bg-foreground hover:text-background transition-colors"
-        >
-          <span
-            className="text-[16px] font-semibold text-foreground capitalize"
-            style={{ fontFamily: 'var(--font-crimson-text)' }}
+        {/* Biljetter button — hidden when the event has no ticket link */}
+        {event.ticketUrl && (
+          <a
+            href={event.ticketUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group/tix border border-foreground px-[42px] py-[11px] text-center md:self-end shrink-0 hover:bg-foreground transition-colors"
           >
-            Biljetter
-          </span>
-        </a>
+            <span
+              className="text-[16px] font-semibold text-foreground group-hover/tix:text-background capitalize transition-colors"
+              style={{ fontFamily: 'var(--font-crimson-text)' }}
+            >
+              Biljetter
+            </span>
+          </a>
+        )}
       </div>
     </div>
   )
@@ -155,7 +157,7 @@ function DaySection({ date, events, onSelectEvent }: { date: Date; events: Event
         {/* Left vertical line */}
         <div className="absolute left-0 top-0 bottom-0 w-px bg-foreground-secondary" />
 
-        <div className="pl-[86px] py-12 flex flex-col gap-14">
+        <div className="pl-6 pr-0 md:pl-[86px] py-12 flex flex-col gap-14">
           {events.map((event) => (
             <EventCard key={event.id} event={event} onSelectEvent={onSelectEvent} />
           ))}

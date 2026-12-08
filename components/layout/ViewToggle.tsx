@@ -24,7 +24,7 @@ export function ViewToggle({ viewMode, onViewChange }: ViewToggleProps) {
   const { grainPaused, toggleGrain, detailLayout, setDetailLayout } = useFilterStore()
 
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex flex-wrap items-start gap-2">
       <button
         type="button"
         onClick={toggleGrain}
@@ -72,8 +72,9 @@ export function ViewToggle({ viewMode, onViewChange }: ViewToggleProps) {
               type="button"
               onClick={() => onViewChange(mode)}
               aria-label={label}
+              aria-pressed={isActive}
               className={[
-                'border h-10 flex items-center justify-center px-8 py-2.5 transition-colors cursor-pointer',
+                'border h-10 flex items-center justify-center px-4 sm:px-8 py-2.5 transition-colors cursor-pointer',
                 i < BUTTONS.length - 1 ? '-mr-px' : '',
                 isActive
                   // relative z-10 keeps the accent border on top of the neighbouring

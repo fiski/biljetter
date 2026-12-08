@@ -39,8 +39,16 @@ export function CalendarWrapper() {
 
   const handleClose = useCallback(() => setIsDrawerOpen(false), [])
 
-  const { currentMonthMs, selectedGenres, selectedVenues, navigateMonth, resetToToday, setGenres, setVenues } =
-    useFilterStore()
+  const {
+    currentMonthMs,
+    selectedGenres,
+    selectedVenues,
+    navigateMonth,
+    resetToToday,
+    setGenres,
+    setVenues,
+    resetFilters,
+  } = useFilterStore()
   // Event detail layout, switched with the toggle next to the view buttons:
   // 'panel' — Figma "info": side panel + day list on desktop, bottom sheet on mobile.
   // 'sheet' — the original bottom sheet everywhere (day list beside it from 1440px).
@@ -107,7 +115,7 @@ export function CalendarWrapper() {
       {/* Calendar — always rendered so it's visible under the drawer */}
       <MonthHeader currentMonth={currentMonth} onNavigate={navigateMonth} onResetToToday={resetToToday} />
 
-      <div className="flex items-end justify-between mb-6">
+      <div className="flex flex-wrap items-end justify-between gap-6 mb-6">
         <FilterBar
           genres={genres}
           venues={venues}
@@ -139,7 +147,13 @@ export function CalendarWrapper() {
           className={`transition-opacity duration-200 ${isPlaceholderData ? 'opacity-50' : 'opacity-100'}`}
           aria-busy={isPlaceholderData}
         >
-          {viewMode === 'list' ? (
+          {viewMode !== 'calendar' && (viewMode === 'list' ? listEvents : events).length === 0 ? (
+            <EmptyState
+              hasFilters={selectedGenres.length > 0 || selectedVenues.length > 0}
+              onResetFilters={resetFilters}
+              onNextMonth={() => navigateMonth('next')}
+            />
+          ) : viewMode === 'list' ? (
             <ListView events={listEvents} onSelectEvent={setSelectedEvent} />
           ) : viewMode === 'grid' ? (
             <MasonryView events={events} onSelectEvent={setSelectedEvent} />
@@ -255,6 +269,38 @@ export function CalendarWrapper() {
         </>
       )}
     </>
+  )
+}
+
+function EmptyState({
+  hasFilters,
+  onResetFilters,
+  onNextMonth,
+}: {
+  hasFilters: boolean
+  onResetFilters: () => void
+  onNextMonth: () => void
+}) {
+  return (
+    <StatusMessage>
+      <p
+        className="text-foreground text-[28px] font-bold"
+        style={{ fontFamily: 'var(--font-cormorant)' }}
+      >
+        Inga konserter
+      </p>
+      <p>{hasFilters ? 'Inget matchar dina filter den här månaden.' : 'Inget inplanerat den här månaden ännu.'}</p>
+      <div className="flex gap-6 mt-2" style={{ fontFamily: 'var(--font-crimson-text)', fontWeight: 600 }}>
+        {hasFilters && (
+          <button type="button" onClick={onResetFilters} className="text-accent hover:underline cursor-pointer">
+            Rensa filter
+          </button>
+        )}
+        <button type="button" onClick={onNextMonth} className="text-accent hover:underline cursor-pointer">
+          Nästa månad →
+        </button>
+      </div>
+    </StatusMessage>
   )
 }
 
