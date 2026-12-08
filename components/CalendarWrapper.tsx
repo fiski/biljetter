@@ -13,7 +13,8 @@ import { ViewToggle } from './layout/ViewToggle'
 import { MonthHeader } from './calendar/MonthHeader'
 import { SearchControl } from './search/SearchControl'
 import { useFilterStore } from '@/lib/stores/filterStore'
-import { useEvents, useAllEvents } from '@/lib/hooks/useEvents'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEvents, useAllEvents, eventQuery } from '@/lib/hooks/useEvents'
 import { useGenres, useVenues } from '@/lib/hooks/useFilters'
 import { useDesktopScale } from '@/lib/hooks/useDesktopScale'
 
@@ -46,6 +47,7 @@ export function CalendarWrapper() {
     selectedGenres,
     selectedVenues,
     navigateMonth,
+    goToMonthOf,
     resetToToday,
     setGenres,
     setVenues,
@@ -84,6 +86,19 @@ export function CalendarWrapper() {
   })
 
   const { data: allEvents = [] } = useAllEvents()
+  const queryClient = useQueryClient()
+
+  // A search hit can be in any month, and the search feed has no descriptions.
+  // Move the calendar to the hit's month (so the day list and ‹ › line up with
+  // it) and open the full event once it's loaded — the summary if that fails.
+  const handleSearchSelect = useCallback(
+    async (hit: EventWithRelations) => {
+      goToMonthOf(new Date(hit.startTime))
+      const full = await queryClient.fetchQuery(eventQuery(hit.slug)).catch(() => hit)
+      setSelectedEvent(full)
+    },
+    [goToMonthOf, queryClient]
+  )
   const { data: genres = [], isSuccess: genresLoaded } = useGenres()
   const { data: venues = [], isSuccess: venuesLoaded } = useVenues()
 
@@ -132,7 +147,7 @@ export function CalendarWrapper() {
   return (
     <>
       {/* Global search — overlays everything, opens the event drawer on select */}
-      <SearchControl events={allEvents} onSelectEvent={setSelectedEvent} />
+      <SearchControl events={allEvents} onSelectEvent={handleSearchSelect} />
 
       {/* Calendar — always rendered so it's visible under the drawer */}
       <MonthHeader currentMonth={currentMonth} onNavigate={navigateMonth} onResetToToday={resetToToday} />

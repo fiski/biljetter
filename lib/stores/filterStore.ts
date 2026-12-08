@@ -16,6 +16,8 @@ interface FilterStore {
   detailLayout: DetailLayout
 
   navigateMonth: (direction: 'prev' | 'next') => void
+  /** Jump to the month containing `date` (viewer's local time). */
+  goToMonthOf: (date: Date) => void
   setGenres: (slugs: string[]) => void
   setVenues: (slugs: string[]) => void
   setSearchQuery: (query: string) => void
@@ -44,6 +46,9 @@ export const useFilterStore = create<FilterStore>()(
               : new Date(d.getFullYear(), d.getMonth() - 1, 1)
           return { currentMonthMs: next.getTime() }
         }),
+
+      goToMonthOf: (date) =>
+        set({ currentMonthMs: new Date(date.getFullYear(), date.getMonth(), 1).getTime() }),
 
       resetToToday: () => set({ currentMonthMs: startOfCurrentMonth() }),
       setGenres: (slugs) => set({ selectedGenres: slugs }),
