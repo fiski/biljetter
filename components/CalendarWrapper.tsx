@@ -84,8 +84,25 @@ export function CalendarWrapper() {
   })
 
   const { data: allEvents = [] } = useAllEvents()
-  const { data: genres = [] } = useGenres()
-  const { data: venues = [] } = useVenues()
+  const { data: genres = [], isSuccess: genresLoaded } = useGenres()
+  const { data: venues = [], isSuccess: venuesLoaded } = useVenues()
+
+  // Saved filters outlive the data: a genre or venue picked weeks ago may have
+  // no events left. Drop such slugs so the calendar isn't silently filtered by
+  // something the dropdown can no longer show.
+  useEffect(() => {
+    if (!genresLoaded) return
+    const known = new Set(genres.map((g) => g.slug))
+    const kept = selectedGenres.filter((s) => known.has(s))
+    if (kept.length !== selectedGenres.length) setGenres(kept)
+  }, [genresLoaded, genres, selectedGenres, setGenres])
+
+  useEffect(() => {
+    if (!venuesLoaded) return
+    const known = new Set(venues.map((v) => v.slug))
+    const kept = selectedVenues.filter((s) => known.has(s))
+    if (kept.length !== selectedVenues.length) setVenues(kept)
+  }, [venuesLoaded, venues, selectedVenues, setVenues])
 
   const todayStart = new Date(new Date().setHours(0, 0, 0, 0))
   const byStartTime = (a: EventWithRelations, b: EventWithRelations) =>
