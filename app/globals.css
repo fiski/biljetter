@@ -29,6 +29,7 @@
   --font-montserrat: var(--font-montserrat);
   --font-spectral: var(--font-spectral);
   --font-crimson-text: var(--font-crimson-text);
+  --font-paper-mono: var(--font-paper-mono);
 }
 
 body {

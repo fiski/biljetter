@@ -76,6 +76,7 @@ interface CalendarGridProps {
 
 export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGridProps) {
   const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const calendarDays = getCalendarDays(currentMonth.getFullYear(), currentMonth.getMonth())
 
   const eventsByDate = new Map<string, EventWithRelations[]>()
@@ -131,11 +132,14 @@ export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGr
               const dayEvents = eventsByDate.get(dateKey) || []
               const isToday = isSameDay(day.date, now)
               const isSaturday = day.date.getDay() === 6
+              const isPast = day.date < startOfToday
 
               return (
                 <div
                   key={dateKey}
-                  className={`min-h-[180px] p-4 ${!day.isCurrentMonth ? 'opacity-40' : ''} ${
+                  className={`min-h-[180px] p-4 ${
+                    !day.isCurrentMonth || isPast ? 'opacity-40' : ''
+                  } ${
                     isToday ? 'bg-accent/[0.07] border-2 border-accent' : ''
                   }`}
                   /* Pull the frame out so its stroke lands on the week rules: 2px for the
@@ -144,9 +148,10 @@ export function CalendarGrid({ events, currentMonth, onSelectEvent }: CalendarGr
                 >
                   {/* Day number */}
                   <div
-                    className={`text-[34px] font-bold leading-tight ${
+                    className={`text-[34px] font-normal leading-tight ${
                       isToday || isSaturday ? 'text-accent' : 'text-foreground-secondary'
                     }`}
+                    style={{ fontFamily: 'var(--font-paper-mono)' }}
                   >
                     {String(day.date.getDate()).padStart(2, '0')}
                   </div>

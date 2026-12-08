@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel, Cormorant_Garamond, Crimson_Text, IBM_Plex_Mono, Inter, Montserrat, Spectral } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -51,6 +52,13 @@ const crimsonText = Crimson_Text({
   display: "swap",
 });
 
+const paperMono = localFont({
+  variable: "--font-paper-mono",
+  src: "../public/paper-mono-v1.000/fonts/webfonts/PaperMono[wght].woff2",
+  weight: "100 800",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "biljetter - Konserter i Göteborg",
   description: "Hitta konserter och evenemang i Göteborg",
@@ -64,7 +72,7 @@ export default function RootLayout({
   return (
     <html lang="sv">
       <body
-        className={`${cinzel.variable} ${cormorant.variable} ${ibmPlexMono.variable} ${inter.variable} ${montserrat.variable} ${spectral.variable} ${crimsonText.variable} antialiased`}
+        className={`${cinzel.variable} ${cormorant.variable} ${ibmPlexMono.variable} ${inter.variable} ${montserrat.variable} ${spectral.variable} ${crimsonText.variable} ${paperMono.variable} antialiased`}
       >
         <Providers>{children}</Providers>
       </body>
