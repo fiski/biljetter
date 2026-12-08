@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { EventWithRelations } from '@/types'
 import { GrainOverlay } from '@/components/ui/GrainOverlay'
 import { SWEDISH_MONTHS } from '@/lib/utils/formatDate'
@@ -26,20 +27,30 @@ interface DayListPanelProps {
   onSelectEvent: (event: EventWithRelations) => void
 }
 
-export function DayListPanel({ events, onSelectEvent }: DayListPanelProps) {
+/**
+ * Day-by-day list of event cards, shown beside the event panel on desktop
+ * (Figma "info" frame). Cards flow into as many columns as fit, and the
+ * selected event is marked and kept scrolled into view.
+ */
+export function DayListPanel({ events, selectedEventId, onSelectEvent }: DayListPanelProps) {
   const days = groupByDate(events)
+  const selectedRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [selectedEventId])
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       {days.map(({ date, events: dayEvents }, dayIdx) => {
-        const day = date.getDate()
+        const day = String(date.getDate()).padStart(2, '0')
         const month = SWEDISH_MONTHS[date.getMonth()]
-        const label = dayIdx === 0 ? `${day} ${month}` : String(day).padStart(2, '0')
+        const label = dayIdx === 0 ? `${day} ${month}` : day
 
         return (
           <div key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}>
             <p
-              className="text-[30px] text-[#363447] leading-tight pb-6"
+              className="text-[24px] text-[#363447] leading-tight pb-4"
               style={{ fontFamily: 'var(--font-spectral)', fontWeight: 700 }}
             >
               {label}
@@ -47,20 +58,27 @@ export function DayListPanel({ events, onSelectEvent }: DayListPanelProps) {
             <div className="h-px bg-[#363447] mb-4" />
 
             {dayEvents.length > 0 && (
-              <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,260px))] gap-x-6 gap-y-6">
                 {dayEvents.map((event) => {
                   const artist = event.artists[0]
                   const image = eventImage(event)
                   const start = new Date(event.startTime)
                   const end = new Date(event.endTime)
+                  const isSelected = event.id === selectedEventId
 
                   return (
                     <button
                       key={event.id}
-                      className="flex flex-col gap-4 text-left w-full -mx-2 -my-1.5 px-2 py-1.5 transition-colors hover:bg-foreground-secondary/[0.06] cursor-pointer"
+                      ref={isSelected ? selectedRef : undefined}
+                      aria-current={isSelected ? 'true' : undefined}
+                      className="group flex flex-col gap-3 text-left w-full cursor-pointer scroll-my-6"
                       onClick={() => onSelectEvent(event)}
                     >
-                      <div className="relative w-full h-[264px] overflow-hidden">
+                      <div
+                        className={`relative w-full aspect-[16/9] overflow-hidden outline-2 outline-offset-4 transition-[outline-color] ${
+                          isSelected ? 'outline outline-[#0f0f0f]' : 'outline outline-transparent group-hover:outline-[#363447]/25'
+                        }`}
+                      >
                         {image ? (
                           <img
                             src={image.src}
@@ -75,17 +93,19 @@ export function DayListPanel({ events, onSelectEvent }: DayListPanelProps) {
                       </div>
                       <div className="flex flex-col gap-1">
                         <p
-                          className="text-[32px] font-bold text-[#dd4829] leading-tight"
+                          className={`text-[22px] font-bold text-accent leading-tight underline-offset-4 ${
+                            isSelected ? 'underline' : ''
+                          }`}
                           style={{ fontFamily: 'var(--font-cormorant)' }}
                         >
                           {artist?.name ?? event.title}
                         </p>
                         <div
-                          className="flex flex-col gap-0.5 text-[14px] font-medium text-[#363447]"
+                          className="flex flex-col gap-0.5 text-[13px] font-medium text-[#363447]"
                           style={{ fontFamily: 'var(--font-montserrat)' }}
                         >
                           <span>{event.venue.name}</span>
-                          <span>{formatTime(start)} – {formatTime(end)}</span>
+                          <span className="tabular-nums">{formatTime(start)} – {formatTime(end)}</span>
                         </div>
                       </div>
                     </button>

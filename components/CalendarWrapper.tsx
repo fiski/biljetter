@@ -7,6 +7,7 @@ import { ListView } from './calendar/ListView'
 import { MasonryView } from './calendar/MasonryView'
 import { DayListPanel } from './calendar/DayListPanel'
 import { EventDrawer } from './calendar/EventDrawer'
+import { EventSheet } from './calendar/EventSheet'
 import { FilterBar } from './filters/FilterBar'
 import { ViewToggle } from './layout/ViewToggle'
 import { MonthHeader } from './calendar/MonthHeader'
@@ -16,6 +17,13 @@ import { useEvents, useAllEvents } from '@/lib/hooks/useEvents'
 import { useGenres, useVenues } from '@/lib/hooks/useFilters'
 
 export type ViewMode = 'list' | 'calendar' | 'grid'
+
+/**
+ * Desktop event panel width — 62% of the screen as in the Figma "info" frame
+ * (881 of 1440), allowed to grow on big monitors. The panel's content stays
+ * a centred column (see EventDrawer), so extra width becomes side padding.
+ */
+const PANEL_WIDTH = 'min(1200px, 62vw)'
 
 export function CalendarWrapper() {
   const [viewMode, setViewMode] = useState<ViewMode>('calendar')
@@ -33,6 +41,10 @@ export function CalendarWrapper() {
 
   const { currentMonthMs, selectedGenre, selectedVenue, navigateMonth, resetToToday, setGenre, setVenue } =
     useFilterStore()
+  // Event detail layout, switched with the toggle next to the view buttons:
+  // 'panel' — Figma "info": side panel + day list on desktop, bottom sheet on mobile.
+  // 'sheet' — the original bottom sheet everywhere (day list beside it from 1440px).
+  const detailLayout = useFilterStore((s) => s.detailLayout)
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -79,8 +91,13 @@ export function CalendarWrapper() {
     ? fromTodayOnward(events)
     : [...events].sort(byStartTime)
 
-  // The drawer's day panel always looks forward from today.
+  // Beside the open panel (desktop) the whole month is listed, so an event picked
+  // from a past day is still in the list. ‹ › in the panel step through the same list.
+  const dayListEvents = [...events].sort(byStartTime)
+  // The original sheet's day list always looks forward from today.
   const upcomingEvents = fromTodayOnward(events)
+
+  const selectedIndex = selectedEvent ? dayListEvents.findIndex((e) => e.id === selectedEvent.id) : -1
 
   return (
     <>
@@ -132,6 +149,8 @@ export function CalendarWrapper() {
         </div>
       )}
 
+      {detailLayout === 'sheet' ? (
+        <>
       {/* Bottom sheet drawer — slides up over the calendar */}
       {selectedEvent && (
         <div
@@ -172,9 +191,68 @@ export function CalendarWrapper() {
             className="w-full max-w-[920px] h-[90vh] overflow-hidden rounded-t-2xl pointer-events-auto"
             style={{ boxShadow: '0 -8px 32px rgba(0,0,0,0.10), 0 -2px 8px rgba(0,0,0,0.06)' }}
           >
-            <EventDrawer event={selectedEvent} onClose={handleClose} />
+            <EventSheet event={selectedEvent} onClose={handleClose} />
           </div>
         </div>
+      )}
+        </>
+      ) : (
+        <>
+      {/* Event detail.
+          Below lg: bottom sheet over a dark scrim.
+          lg and up (Figma "info" frame): the panel slides in from the right and
+          the rest of the screen turns into a day list for browsing the month. */}
+      {selectedEvent && (
+        <div
+          className={`fixed inset-0 z-40 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            isDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="absolute inset-0 bg-black/50 lg:hidden" onClick={handleClose} />
+          <div
+            className="hidden lg:block absolute inset-y-0 left-0 overflow-y-auto pl-[112px] pr-12 pt-[68px] pb-16"
+            style={{ right: PANEL_WIDTH, background: '#f9f7f1' }}
+          >
+            <DayListPanel
+              events={dayListEvents}
+              selectedEventId={selectedEvent.id}
+              onSelectEvent={setSelectedEvent}
+            />
+          </div>
+        </div>
+      )}
+      {selectedEvent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedEvent.artists[0]?.name ?? selectedEvent.title}
+          className={`fixed z-50 inset-x-0 bottom-0 h-[90vh] overflow-hidden rounded-t-2xl
+            lg:inset-y-0 lg:left-auto lg:h-auto lg:w-[var(--panel-w)] lg:rounded-none
+            transition-transform duration-300 ease-out motion-reduce:transition-none ${
+              isDrawerOpen ? 'translate-y-0 lg:translate-x-0' : 'translate-y-full lg:translate-y-0 lg:translate-x-full'
+            }`}
+          style={{
+            '--panel-w': PANEL_WIDTH,
+            boxShadow: '-12px 0 40px rgba(20,18,30,0.14), 0 -8px 32px rgba(0,0,0,0.10)',
+          } as React.CSSProperties}
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget && !isDrawerOpen) setSelectedEvent(null)
+          }}
+        >
+          <EventDrawer
+            key={selectedEvent.id}
+            event={selectedEvent}
+            onClose={handleClose}
+            onPrev={selectedIndex > 0 ? () => setSelectedEvent(dayListEvents[selectedIndex - 1]) : undefined}
+            onNext={
+              selectedIndex >= 0 && selectedIndex < dayListEvents.length - 1
+                ? () => setSelectedEvent(dayListEvents[selectedIndex + 1])
+                : undefined
+            }
+          />
+        </div>
+      )}
+        </>
       )}
     </>
   )

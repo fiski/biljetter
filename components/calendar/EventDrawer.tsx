@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { EventWithRelations } from '@/types'
 import { GrainOverlay } from '@/components/ui/GrainOverlay'
 import { SpotifyEmbed } from '@/components/ui/SpotifyEmbed'
 import { eventImage } from '@/lib/utils/eventImage'
+import { SWEDISH_MONTHS } from '@/lib/utils/formatDate'
 
 function SpotifyIcon() {
   return (
@@ -15,21 +16,39 @@ function SpotifyIcon() {
   )
 }
 
+/** The long coral arrow from the Figma "info" frame — points the way the panel leaves. */
+function CloseArrow() {
+  return (
+    <svg width="42" height="18" viewBox="0 0 42 18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+      <path d="M0 9h40M32 1.5L40 9l-8 7.5" />
+    </svg>
+  )
+}
+
 function formatTime(date: Date): string {
   return date.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatDay(date: Date): string {
+  return `${date.getDate()} ${SWEDISH_MONTHS[date.getMonth()]}`
 }
 
 interface EventDrawerProps {
   event: EventWithRelations
   onClose: () => void
+  /** Step to the previous/next event without closing. Omitted = no neighbour. */
+  onPrev?: () => void
+  onNext?: () => void
 }
 
-export function EventDrawer({ event, onClose }: EventDrawerProps) {
+export function EventDrawer({ event, onClose, onPrev, onNext }: EventDrawerProps) {
   const artist = event.artists[0]
+  const name = artist?.name ?? event.title
   const image = eventImage(event)
   const start = new Date(event.startTime)
   const end = new Date(event.endTime)
   const listeners = artist?.spotifyListeners ?? event.spotifyListeners
+  const ticketHref = event.ticketUrl ?? '#'
   const spotifyHref = artist?.socialLinks?.spotify
     ?? (artist?.spotifyId ? `https://open.spotify.com/artist/${artist.spotifyId}` : 'https://open.spotify.com')
   const description =
@@ -43,166 +62,256 @@ export function EventDrawer({ event, onClose }: EventDrawerProps) {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft' && onPrev) onPrev()
+      if (e.key === 'ArrowRight' && onNext) onNext()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  }, [onClose, onPrev, onNext])
+
+  // The ticket bar slides up once the top "Biljetter" button has scrolled out of
+  // view, and steps aside again while the closing "Biljetter" button is on screen.
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const topCtaRef = useRef<HTMLDivElement>(null)
+  const bottomCtaRef = useRef<HTMLDivElement>(null)
+  const [showTicketBar, setShowTicketBar] = useState(false)
+
+  useEffect(() => {
+    const root = scrollRef.current
+    const top = topCtaRef.current
+    const bottom = bottomCtaRef.current
+    if (!root || !top || !bottom) return
+    let topPassed = false
+    let bottomVisible = false
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === top) {
+            const above = entry.rootBounds ? entry.boundingClientRect.top < entry.rootBounds.top : false
+            topPassed = !entry.isIntersecting && above
+          } else {
+            bottomVisible = entry.isIntersecting
+          }
+        }
+        setShowTicketBar(topPassed && !bottomVisible)
+      },
+      { root }
+    )
+    observer.observe(top)
+    observer.observe(bottom)
+    return () => observer.disconnect()
+  }, [])
+
+  const stepButton =
+    'cursor-pointer px-2 py-1 text-[24px] leading-none text-foreground-secondary/60 hover:text-foreground-secondary disabled:opacity-20 disabled:cursor-default transition-colors'
 
   return (
-    <div className="h-full overflow-y-auto" style={{ background: '#f9f7f1' }}>
-      {/* Drag handle */}
-      <div className="flex justify-center pt-3 pb-1">
-        <div className="w-10 h-1 rounded-full bg-[#363447]/20" />
-      </div>
-      <div className="px-[86px] pt-4 pb-[80px]">
-        {/* Close button */}
-        <div className="flex justify-end mb-2">
-          <button
-            onClick={onClose}
-            aria-label="Stäng"
-            className="cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
-          >
-            <X size={28} strokeWidth={1.5} />
-          </button>
+    <div className="relative h-full" style={{ background: '#f9f7f1' }}>
+      <div ref={scrollRef} className="h-full overflow-y-auto">
+        {/* Drag handle — bottom sheet (mobile) only */}
+        <div className="flex justify-center pt-3 pb-1 lg:hidden">
+          <div className="w-10 h-1 rounded-full bg-[#363447]/20" />
         </div>
-
-        {/* Artist name */}
-        <h1
-          className="text-[#0f0f0f] leading-none mb-6"
-          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 700, fontSize: 'clamp(44px, 4.5vw, 80px)' }}
-        >
-          {artist?.name ?? event.title}
-        </h1>
-
-        {/* Listeners + time/venue row */}
-        <div
-          className="flex items-start justify-between text-[#0f0f0f] mb-3"
-          style={{ fontFamily: 'var(--font-spectral)' }}
-        >
-          {listeners != null ? (
-            <div>
-              <p className="text-[20px]">{listeners.toLocaleString('sv-SE')}</p>
-              <p className="text-[16px]">Lyssnare per månad</p>
+        <div className="mx-auto max-w-[880px] px-6 sm:px-12 lg:px-[60px] pt-4 lg:pt-10 pb-[80px]">
+          {/* Artist name + controls */}
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <h1
+              className="text-[#0f0f0f] leading-none min-w-0 break-words"
+              style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 700, fontSize: 'clamp(40px, 3.2vw, 64px)', textWrap: 'balance' }}
+            >
+              {name}
+            </h1>
+            <div className="flex items-center shrink-0 -mr-2 mt-1" style={{ fontFamily: 'var(--font-spectral)' }}>
+              <button onClick={onPrev} disabled={!onPrev} aria-label="Föregående konsert" className={stepButton}>
+                ‹
+              </button>
+              <button onClick={onNext} disabled={!onNext} aria-label="Nästa konsert" className={stepButton}>
+                ›
+              </button>
+              <button
+                onClick={onClose}
+                aria-label="Stäng"
+                className="cursor-pointer ml-2 p-2 text-accent transition-transform hover:translate-x-1 hidden lg:grid place-items-center"
+              >
+                <CloseArrow />
+              </button>
+              <button
+                onClick={onClose}
+                aria-label="Stäng"
+                className="cursor-pointer ml-1 p-1 opacity-60 hover:opacity-100 transition-opacity lg:hidden"
+              >
+                <X size={28} strokeWidth={1.5} />
+              </button>
             </div>
-          ) : (
-            <div />
-          )}
-          <div className="text-right">
-            <p className="text-[20px]">{formatTime(start)} – {formatTime(end)}</p>
-            <p className="text-[16px]">{event.venue.name}</p>
           </div>
-        </div>
 
-        {/* Artist photo */}
-        <div className="relative w-full h-[360px] overflow-hidden mb-4 bg-[#363447]/10">
-          {image ? (
-            <img
-              src={image.src}
-              alt={image.alt}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center px-10">
+          {/* Listeners + time/venue row */}
+          <div
+            className="flex items-start justify-between gap-4 text-[#0f0f0f] mb-3"
+            style={{ fontFamily: 'var(--font-spectral)' }}
+          >
+            {listeners != null ? (
+              <div>
+                <p className="text-[20px] tabular-nums">{listeners.toLocaleString('sv-SE')}</p>
+                <p className="text-[16px]">Lyssnare per månad</p>
+              </div>
+            ) : (
+              <div />
+            )}
+            <div className="text-right">
+              <p className="text-[20px] tabular-nums">{formatTime(start)} – {formatTime(end)}</p>
+              <p className="text-[16px]">{event.venue.name}</p>
+            </div>
+          </div>
+
+          {/* Artist photo */}
+          <div className="relative w-full aspect-[16/9] overflow-hidden mb-4 bg-[#363447]/10">
+            {image ? (
+              <img
+                src={image.src}
+                alt={image.alt}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center px-10">
+                <span
+                  className="text-[13px] uppercase tracking-[0.2em] text-[#363447]/50 text-center"
+                  style={{ fontFamily: 'var(--font-montserrat)' }}
+                >
+                  {event.title}
+                </span>
+              </div>
+            )}
+            <GrainOverlay />
+          </div>
+
+          {/* Spotify + Biljetter */}
+          <div ref={topCtaRef} className="flex items-center justify-between gap-4 mb-8">
+            <a
+              href={spotifyHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-[#0f0f0f] hover:opacity-70 transition-opacity"
+            >
+              <SpotifyIcon />
               <span
-                className="text-[13px] uppercase tracking-[0.2em] text-[#363447]/50 text-center"
+                className="text-[14px]"
+                style={{ fontFamily: 'var(--font-spectral)' }}
+              >
+                Lyssna med Spotify
+              </span>
+            </a>
+            <a
+              href={ticketHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#0f0f0f] text-[#f9f7f1] px-[42px] py-[11px] hover:opacity-80 transition-opacity"
+            >
+              <span
+                className="text-[16px] font-semibold capitalize"
+                style={{ fontFamily: 'var(--font-crimson-text)' }}
+              >
+                Biljetter
+              </span>
+            </a>
+          </div>
+
+          {/* Spotify embed */}
+          <div className="mb-6">
+            <SpotifyEmbed artist={artist} height={152} />
+          </div>
+
+          {/* Description with drop cap */}
+          <div
+            className="text-[#363447] text-[18px] leading-[1.5] mb-10 space-y-6"
+            style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 600 }}
+          >
+            <p>
+              <span
+                className="float-left font-bold leading-[0.8] mr-1 mt-1"
+                style={{ fontFamily: 'var(--font-cormorant)', fontSize: '89px', color: '#363447' }}
+              >
+                {firstChar}
+              </span>
+              {firstRest}
+            </p>
+            {paragraphs.slice(1).map((p, i) => (
+              <p key={i} className="clear-both">{p}</p>
+            ))}
+          </div>
+
+          {/* Outlined Biljetter */}
+          <div ref={bottomCtaRef} className="clear-both mb-12">
+            <a
+              href={ticketHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block border border-[#0f0f0f] px-[42px] py-[11px] hover:bg-[#0f0f0f] hover:text-[#f9f7f1] transition-colors group"
+            >
+              <span
+                className="text-[16px] font-semibold capitalize text-[#0f0f0f] group-hover:text-[#f9f7f1] transition-colors"
+                style={{ fontFamily: 'var(--font-crimson-text)' }}
+              >
+                Biljetter
+              </span>
+            </a>
+          </div>
+
+          {/* Map */}
+          <div className="relative w-full h-[443px] overflow-hidden">
+            <iframe
+              src="https://www.openstreetmap.org/export/embed.html?bbox=11.938%2C57.696%2C11.969%2C57.706&layer=mapnik&marker=57.7002%2C11.9535"
+              className="w-full h-full border-0"
+              title="Karta"
+              style={{ pointerEvents: 'none' }}
+            />
+            <GrainOverlay />
+            <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#f9f7f1]/80 to-transparent">
+              <p
+                className="text-[13px] text-[#363447]"
                 style={{ fontFamily: 'var(--font-montserrat)' }}
               >
-                {event.title}
-              </span>
+                {event.venue.name} · {event.venue.address}, {event.venue.city}
+              </p>
             </div>
-          )}
-          <GrainOverlay />
+          </div>
         </div>
+      </div>
 
-        {/* Spotify + Biljetter */}
-        <div className="flex items-center justify-between mb-8">
-          <a
-            href={spotifyHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-[#0f0f0f] hover:opacity-70 transition-opacity"
-          >
-            <SpotifyIcon />
+      {/* Ticket bar — keeps "Biljetter" in reach while reading */}
+      <div
+        aria-hidden={!showTicketBar}
+        inert={!showTicketBar}
+        className={`absolute inset-x-0 bottom-0 py-3 border-t border-border transition-transform duration-200 ease-out motion-reduce:transition-none ${
+          showTicketBar ? 'translate-y-0' : 'translate-y-full'
+        }`}
+        style={{ background: '#f9f7f1', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+      >
+        <div className="mx-auto w-full max-w-[880px] px-6 sm:px-12 lg:px-[60px] flex items-center justify-between gap-4">
+          <div className="min-w-0 flex items-baseline gap-3">
             <span
-              className="text-[14px]"
+              className="truncate text-[24px] font-bold text-[#0f0f0f]"
+              style={{ fontFamily: 'var(--font-cormorant)' }}
+            >
+              {name}
+            </span>
+            <span
+              className="hidden sm:inline whitespace-nowrap text-[13px] text-[#363447]"
               style={{ fontFamily: 'var(--font-spectral)' }}
             >
-              Lyssna med Spotify
+              {formatDay(start)} · {formatTime(start)} · {event.venue.name}
             </span>
-          </a>
-          <a
-            href={event.ticketUrl ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-[#0f0f0f] text-[#f9f7f1] px-[42px] py-[11px] hover:opacity-80 transition-opacity"
-          >
-            <span
-              className="text-[16px] font-semibold capitalize"
-              style={{ fontFamily: 'var(--font-crimson-text)' }}
-            >
-              Biljetter
-            </span>
-          </a>
-        </div>
-
-        {/* Spotify embed */}
-        <div className="mb-6">
-          <SpotifyEmbed artist={artist} />
-        </div>
-
-        {/* Description with drop cap */}
-        <div
-          className="text-[#363447] text-[18px] leading-[1.5] mb-10 space-y-6"
-          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 600 }}
-        >
-          <p>
-            <span
-              className="float-left font-bold leading-[0.8] mr-1 mt-1"
-              style={{ fontFamily: 'var(--font-cormorant)', fontSize: '89px', color: '#363447' }}
-            >
-              {firstChar}
-            </span>
-            {firstRest}
-          </p>
-          {paragraphs.slice(1).map((p, i) => (
-            <p key={i} className="clear-both">{p}</p>
-          ))}
-        </div>
-
-        {/* Outlined Biljetter */}
-        <div className="clear-both mb-12">
-          <a
-            href={event.ticketUrl ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block border border-[#0f0f0f] px-[42px] py-[11px] hover:bg-[#0f0f0f] hover:text-[#f9f7f1] transition-colors group"
-          >
-            <span
-              className="text-[16px] font-semibold capitalize text-[#0f0f0f] group-hover:text-[#f9f7f1] transition-colors"
-              style={{ fontFamily: 'var(--font-crimson-text)' }}
-            >
-              Biljetter
-            </span>
-          </a>
-        </div>
-
-        {/* Map */}
-        <div className="relative w-full h-[443px] overflow-hidden">
-          <iframe
-            src="https://www.openstreetmap.org/export/embed.html?bbox=11.938%2C57.696%2C11.969%2C57.706&layer=mapnik&marker=57.7002%2C11.9535"
-            className="w-full h-full border-0"
-            title="Karta"
-            style={{ pointerEvents: 'none' }}
-          />
-          <GrainOverlay />
-          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#f9f7f1]/80 to-transparent">
-            <p
-              className="text-[13px] text-[#363447]"
-              style={{ fontFamily: 'var(--font-montserrat)' }}
-            >
-              {event.venue.name} · {event.venue.address}, {event.venue.city}
-            </p>
           </div>
+          <a
+            href={ticketHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 bg-[#0f0f0f] text-[#f9f7f1] px-[32px] py-[9px] hover:opacity-80 transition-opacity"
+          >
+            <span className="text-[16px] font-semibold" style={{ fontFamily: 'var(--font-crimson-text)' }}>
+              Biljetter{event.price ? ` · ${event.price}` : ''}
+            </span>
+          </a>
         </div>
       </div>
     </div>
