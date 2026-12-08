@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getEventBySlug } from '@/lib/data/repository'
 import { SpotifyEmbed } from '@/components/ui/SpotifyEmbed'
+import { TIME_ZONE } from '@/lib/utils/stockholm'
 
 interface EventPageProps {
   params: Promise<{ slug: string }>
@@ -22,9 +23,10 @@ export default async function EventPage({ params }: EventPageProps) {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: TIME_ZONE,
   })
-  const startTime = start.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
-  const endTime = end.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+  const startTime = start.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })
+  const endTime = end.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })
 
   return (
     <main className="min-h-screen px-6 py-12 max-w-3xl mx-auto">

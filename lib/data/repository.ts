@@ -7,6 +7,7 @@ import {
   getAllGenres as mockGetAllGenres,
 } from './mockEvents'
 import { loadScrapedEvents } from './scrapedEvents'
+import { stockholmMonthRange } from '@/lib/utils/stockholm'
 
 // ──────────────────────────────────────────────────────────────────────────
 // Data-access layer
@@ -126,11 +127,8 @@ export async function getEvents(
     const where: Prisma.EventWhereInput = {}
 
     if (month) {
-      const [year, monthNum] = month.split('-').map(Number)
-      where.startTime = {
-        gte: new Date(year, monthNum - 1, 1),
-        lt: new Date(year, monthNum, 1),
-      }
+      const { start, end } = stockholmMonthRange(month)
+      where.startTime = { gte: start, lt: end }
     }
     if (genres?.length) {
       where.genres = { some: { genre: { slug: { in: genres } } } }
@@ -152,11 +150,8 @@ export async function getEvents(
   let result = scraped ?? [...mockEvents]
 
   if (month) {
-    const [year, monthNum] = month.split('-').map(Number)
-    result = result.filter(
-      (e) =>
-        e.startTime.getFullYear() === year && e.startTime.getMonth() === monthNum - 1
-    )
+    const { start, end } = stockholmMonthRange(month)
+    result = result.filter((e) => e.startTime >= start && e.startTime < end)
   }
   if (genres?.length) {
     result = result.filter((e) => e.genres.some((g) => genres.includes(g.slug)))
