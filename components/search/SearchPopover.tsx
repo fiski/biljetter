@@ -7,8 +7,28 @@ import { eventImage } from '@/lib/utils/eventImage'
 
 const mono = { fontFamily: 'var(--font-ibm-plex-mono)' }
 
-// Hardcoded popular searches — each chosen to match the mock dataset.
-const POPULAR = ['Ben Howard', 'Metal', 'Pustervik', 'Quiz', 'Soul']
+/** Catch-all genre the scraper uses for untagged events — not a useful search. */
+const CATCH_ALL_GENRE = 'Övrigt'
+
+/** The `n` most frequent names, most frequent first. */
+function topNames(names: string[], n: number): string[] {
+  const counts = new Map<string, number>()
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([name]) => name)
+}
+
+/**
+ * Suggested searches, derived from the events so every chip has results:
+ * the busiest genres and venues.
+ */
+function popularSearches(events: EventWithRelations[]): string[] {
+  const genres = events.flatMap((e) => e.genres.map((g) => g.name)).filter((g) => g !== CATCH_ALL_GENRE)
+  const venues = events.map((e) => e.venue.name)
+  return [...topNames(genres, 3), ...topNames(venues, 2)]
+}
 
 interface SearchPopoverProps {
   events: EventWithRelations[]
@@ -34,10 +54,13 @@ export function SearchPopover({ events, query, onQueryChange, onSelectEvent }: S
           e.status !== 'cancelled' &&
           (e.title.toLowerCase().includes(trimmed) ||
           e.venue.name.toLowerCase().includes(trimmed) ||
-          e.artists.some((a) => a.name.toLowerCase().includes(trimmed)))
+          e.artists.some((a) => a.name.toLowerCase().includes(trimmed)) ||
+          e.genres.some((g) => g.name.toLowerCase().includes(trimmed)))
       )
       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
   }, [events, trimmed])
+
+  const popular = useMemo(() => popularSearches(events), [events])
 
   return (
     <div
@@ -70,13 +93,13 @@ export function SearchPopover({ events, query, onQueryChange, onSelectEvent }: S
       </div>
 
       {/* Empty → popular searches */}
-      {!trimmed && (
+      {!trimmed && popular.length > 0 && (
         <div className="flex flex-col gap-4 w-full pt-4">
           <p style={{ ...mono, fontWeight: 500 }} className="text-[16px] text-foreground">
             Mest sökta
           </p>
           <div className="flex flex-wrap gap-3">
-            {POPULAR.map((term) => (
+            {popular.map((term) => (
               <button
                 key={term}
                 type="button"
