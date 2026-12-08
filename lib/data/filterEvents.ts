@@ -3,10 +3,10 @@ import { stockholmMonthRange } from '@/lib/utils/stockholm'
 import type { EventFilters } from './repository'
 
 /**
- * In-memory month/genre/venue filtering. Shared by the repository's file
- * fallback (server) and the static GitHub Pages build (browser), so both apply
- * the same Stockholm-time month boundaries. Dates may arrive as ISO strings
- * when the events came over JSON.
+ * In-memory month/genre/venue filtering for the repository's file fallback
+ * (scraped JSON or mock data), using the same Stockholm-time month boundaries
+ * as the Prisma query. Dates may arrive as ISO strings when the events came
+ * over JSON.
  */
 export function filterEvents<T extends EventWithRelations>(
   events: T[],
