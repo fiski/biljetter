@@ -7,6 +7,7 @@ import {
   getAllGenres as mockGetAllGenres,
 } from './mockEvents'
 import { loadScrapedEvents } from './scrapedEvents'
+import { filterEvents } from './filterEvents'
 import { stockholmMonthRange } from '@/lib/utils/stockholm'
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -146,20 +147,7 @@ export async function getEvents(
   }
 
   // File fallback — real scraped events when present, else mock data.
-  const scraped = loadScrapedEvents()
-  let result = scraped ?? [...mockEvents]
-
-  if (month) {
-    const { start, end } = stockholmMonthRange(month)
-    result = result.filter((e) => e.startTime >= start && e.startTime < end)
-  }
-  if (genres?.length) {
-    result = result.filter((e) => e.genres.some((g) => genres.includes(g.slug)))
-  }
-  if (venues?.length) {
-    result = result.filter((e) => venues.includes(e.venue.slug))
-  }
-  return result
+  return filterEvents(loadScrapedEvents() ?? [...mockEvents], filters)
 }
 
 export async function getEventBySlug(

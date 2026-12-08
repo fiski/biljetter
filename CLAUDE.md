@@ -481,8 +481,10 @@ Use these in components with `style={{ background: 'var(--background)' }}` or vi
 
 - `DATABASE_URL` set → query Postgres via Prisma (lazily imported), map rows to the
   `EventWithRelations` shape (and lowercase the `EventStatus` enum to match `types/index.ts`).
-- else `lib/data/events.json` present → real Göteborg events scraped from Tickster by the
+- else `lib/data/events.json` has events → real Göteborg events scraped from Tickster by the
   sibling `biljetter-scraper` repo, revived from ISO strings by `lib/data/scrapedEvents.ts`.
+  The file is **imported** (bundled), not read with `fs` — Cloudflare Workers have no
+  filesystem — so it must exist; `{ "events": [] }` means "use mock data".
 - else → fall back to `mockEvents`. The app runs with zero DB setup and zero scraped data.
 
 `getAllVenues()` and `getAllGenres()` derive their options from the events themselves when
@@ -503,6 +505,20 @@ wall-clock time must use **Europe/Stockholm** (`lib/utils/stockholm.ts`), never 
 zone — production hosts run in UTC, which would label a 19:00 show 17:00/18:00 and file a show at
 00:30 on the 1st under the previous month. The calendar UI renders client-only (`CalendarApp`,
 `ssr: false`) and uses the viewer's browser time.
+
+## Hosting — Cloudflare Workers
+
+Deployed as a Cloudflare Worker via the OpenNext adapter (`@opennextjs/cloudflare`), so API
+routes and server rendering work as in `next start`. Config: `wrangler.jsonc` (worker name
+`biljetter`), `open-next.config.ts`, and `initOpenNextCloudflareForDev()` in `next.config.ts`.
+Build output goes to `.open-next/` (gitignored).
+
+- Server code must not use `fs` or other filesystem access at runtime.
+- Free plan caps the worker at 3 MiB gzipped; it is ~2.3 MiB today, mostly `events.json`.
+- Env vars/secrets: `npx wrangler secret put NAME` for production, `.dev.vars` locally.
+- **Before setting `DATABASE_URL` on Workers**: Prisma needs a driver adapter (e.g.
+  `@prisma/adapter-pg`, optionally via Hyperdrive) — the default Prisma engine does not run
+  on Workers.
 
 ## API Routes
 
@@ -548,6 +564,8 @@ new Date(year, month + 1, day, hour, min)
 
 ```bash
 npm run dev          # Dev server at localhost:3000
+npm run preview      # Build for Cloudflare and run it locally in the Workers runtime
+npm run deploy       # Build + deploy to Cloudflare Workers (needs `npx wrangler login` once)
 
 # Once Prisma is set up:
 npx prisma generate  # Regenerate client after schema changes

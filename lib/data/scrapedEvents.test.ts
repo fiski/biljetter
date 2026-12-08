@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { loadScrapedEvents } from './scrapedEvents'
+import scrapedData from './events.json'
 
-const hasFile = existsSync(join(process.cwd(), 'lib/data/events.json'))
+const hasEvents = (scrapedData as { events?: unknown[] }).events?.length
 
-describe.skipIf(!hasFile)('loadScrapedEvents', () => {
+describe.skipIf(!hasEvents)('loadScrapedEvents', () => {
   const events = loadScrapedEvents()
 
   it('returns events when events.json is present', () => {

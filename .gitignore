@@ -82,3 +82,9 @@ temp/
 # Mock/test data (optional - uncomment if you don't want to commit test images)
 # public/images/artists/
 # public/images/events/
+
+# Cloudflare (OpenNext build output + local wrangler state)
+.open-next/
+.wrangler/
+.dev.vars*
+!.dev.vars.example

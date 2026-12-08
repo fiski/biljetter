@@ -1,26 +1,25 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { EventWithRelations } from '@/types'
-
-const FILE = join(process.cwd(), 'lib/data/events.json')
+// Imported rather than read from disk: on Cloudflare Workers there is no
+// filesystem, so the data has to be bundled into the server build.
+import scrapedData from './events.json'
 
 let cached: EventWithRelations[] | null | undefined
 
 /**
  * Real Göteborg events produced by the biljetter-scraper repo.
  *
- * Returns null when the file is absent, which is the signal for the repository
- * layer to fall back to mock data — a clean checkout must still run.
+ * Returns null when the file holds no events, which is the signal for the
+ * repository layer to fall back to mock data. To run on mock data, leave
+ * `{ "events": [] }` in events.json — the file itself must exist, since it is
+ * part of the bundle.
  */
 export function loadScrapedEvents(): EventWithRelations[] | null {
   if (cached !== undefined) return cached
-  if (!existsSync(FILE)) return (cached = null)
 
-  const parsed = JSON.parse(readFileSync(FILE, 'utf8')) as {
-    events: Array<Record<string, unknown>>
-  }
+  const raw = (scrapedData as { events?: Array<Record<string, unknown>> }).events ?? []
+  if (raw.length === 0) return (cached = null)
 
-  cached = parsed.events.map((e) => ({
+  cached = raw.map((e) => ({
     ...e,
     startTime: new Date(e.startTime as string),
     endTime: new Date(e.endTime as string),
