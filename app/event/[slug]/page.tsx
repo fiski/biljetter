@@ -70,9 +70,9 @@ export default async function EventPage({ params }: EventPageProps) {
         <p className="text-foreground leading-relaxed mb-8">{event.description}</p>
       )}
 
-      {event.price && (
+      {(event.price || event.ticketUrl) && (
         <div className="border-t border-border pt-6">
-          <p className="text-lg font-semibold mb-2">{event.price}</p>
+          {event.price && <p className="text-lg font-semibold mb-2">{event.price}</p>}
           {event.ticketUrl ? (
             <a
               href={event.ticketUrl}
