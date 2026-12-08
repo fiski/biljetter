@@ -1,5 +1,5 @@
 import { Menu } from 'lucide-react'
-import { CalendarWrapper } from '@/components/CalendarWrapper'
+import { CalendarApp } from '@/components/CalendarApp'
 
 export default function Home() {
   return (
@@ -11,7 +11,7 @@ export default function Home() {
       </div>
 
       <main className="px-6 py-4 max-w-[1280px] mx-auto">
-        <CalendarWrapper />
+        <CalendarApp />
       </main>
     </div>
   )

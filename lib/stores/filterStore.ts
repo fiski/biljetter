@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-const initialMonthMs = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
+const startOfCurrentMonth = () =>
+  new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
 
 interface FilterStore {
   currentMonthMs: number
@@ -22,7 +23,7 @@ interface FilterStore {
 export const useFilterStore = create<FilterStore>()(
   persist(
     (set) => ({
-      currentMonthMs: initialMonthMs,
+      currentMonthMs: startOfCurrentMonth(),
       selectedGenre: '',
       selectedVenue: '',
       searchQuery: '',
@@ -38,8 +39,7 @@ export const useFilterStore = create<FilterStore>()(
           return { currentMonthMs: next.getTime() }
         }),
 
-      resetToToday: () =>
-        set({ currentMonthMs: new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime() }),
+      resetToToday: () => set({ currentMonthMs: startOfCurrentMonth() }),
       setGenre: (slug) => set({ selectedGenre: slug }),
       setVenue: (slug) => set({ selectedVenue: slug }),
       setSearchQuery: (query) => set({ searchQuery: query }),
@@ -48,13 +48,21 @@ export const useFilterStore = create<FilterStore>()(
     }),
     {
       name: 'biljetter-filters',
-      // searchQuery is transient — don't restore a stale query on reload
+      // Only preferences survive a reload. The month always opens on the current
+      // one (a calendar reopened weeks later shouldn't land on an old month), and
+      // searchQuery is transient.
       partialize: (state) => ({
-        currentMonthMs: state.currentMonthMs,
         selectedGenre: state.selectedGenre,
         selectedVenue: state.selectedVenue,
         grainPaused: state.grainPaused,
       }),
+      // v0 also persisted currentMonthMs; drop it from existing browsers' storage.
+      version: 1,
+      migrate: (persisted) => {
+        const { selectedGenre = '', selectedVenue = '', grainPaused = false } =
+          (persisted ?? {}) as Partial<FilterStore>
+        return { selectedGenre, selectedVenue, grainPaused }
+      },
     }
   )
 )
