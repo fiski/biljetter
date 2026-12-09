@@ -254,14 +254,19 @@ export function CalendarWrapper() {
           lg and up (Figma "info" frame): the panel slides in from the right and
           the rest of the screen turns into a day list for browsing the month. */}
       {selectedEvent && (
-        <div
-          className={`fixed inset-0 z-40 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
-            isDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          <div className="absolute inset-0 bg-black/50 lg:hidden" onClick={handleClose} />
+        <div className={`fixed inset-0 z-40 ${isDrawerOpen ? '' : 'pointer-events-none'}`}>
           <div
-            className="hidden lg:block absolute inset-y-0 left-0 overflow-y-auto pl-[112px] pr-12 pt-[68px] pb-16"
+            className={`absolute inset-0 bg-black/50 lg:hidden transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+              isDrawerOpen ? 'opacity-100' : 'opacity-0'
+            }`}
+            onClick={handleClose}
+          />
+          {/* Day list slides in from the left as the panel slides in from the right */}
+          <div
+            className={`hidden lg:block absolute inset-y-0 left-0 overflow-y-auto pl-[112px] pr-12 pt-[68px] pb-16
+              transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                isDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+              }`}
             style={{ right: PANEL_WIDTH, background: '#f9f7f1' }}
           >
             <div style={{ zoom: desktopScale }}>
